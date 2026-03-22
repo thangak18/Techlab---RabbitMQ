@@ -1,0 +1,54 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  order-service:
+    build: ./order-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      DB_PATH: /data/orders.db
+    volumes:
+      - ./data/order-service:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - rabbitmq
+
+  inventory-service:
+    build: ./inventory-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - rabbitmq
+
+  payment-service:
+    build: ./payment-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      PAYMENT_FAILURE_RATE: "0.35"
+      PAYMENT_MAX_RETRIES: "3"
+      PAYMENT_RETRY_DELAY_MS: "5000"
+      PAYMENT_DB_PATH: /data/payments.db
+    volumes:
+      - ./data/payment-service:/data
+    depends_on:
+      - rabbitmq
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - rabbitmq
+
+  analytics-service:
+    build: ./analytics-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      ANALYTICS_DELAY_SECONDS: "2.0"
+    depends_on:
+      - rabbitmq
